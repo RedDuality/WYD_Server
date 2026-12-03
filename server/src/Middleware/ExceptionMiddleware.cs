@@ -15,49 +15,42 @@ using System.Threading; // Add this for ThreadInterruptedException
 
 namespace server.Middleware;
 
-public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<ExceptionHandlingMiddleware> logger)
-{
-    private readonly RequestDelegate _next = next;
-    private readonly ILogger<ExceptionHandlingMiddleware> _logger = logger;
+public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<ExceptionHandlingMiddleware> logger) {
+  private readonly RequestDelegate _next = next;
+  private readonly ILogger<ExceptionHandlingMiddleware> _logger = logger;
 
-    public async Task InvokeAsync(HttpContext httpContext)
-    {
-        try
-        {
-            await _next(httpContext);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "An unhandled exception occurred: {Message}", ex.Message);
-
-            await HandleExceptionAsync(httpContext, ex);
-        }
+  public async Task InvokeAsync(HttpContext httpContext) {
+    try {
+      await _next(httpContext);
     }
+    catch (Exception ex) {
+      _logger.LogError(ex, "An unhandled exception occurred: {Message}", ex.Message);
 
-    private static async Task HandleExceptionAsync(HttpContext context, Exception exception)
-    {
-        IActionResult errorResult = ExceptionService.GetErrorResult(exception);
-
-        context.Response.ContentType = "application/json";
-
-        switch (errorResult)
-        {
-            case ObjectResult objectResult:
-                context.Response.StatusCode = objectResult.StatusCode ?? (int)HttpStatusCode.InternalServerError;
-                if (objectResult.Value != null)
-                {
-                    await context.Response.WriteAsync(JsonSerializer.Serialize(objectResult.Value));
-                }
-                break;
-            case StatusCodeResult statusCodeResult:
-                context.Response.StatusCode = statusCodeResult.StatusCode;
-                break;
-            default:
-                // Fallback for unexpected IActionResult types
-                context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
-                await context.Response.WriteAsync(JsonSerializer.Serialize(new { error = "An unexpected error occurred." }));
-                break;
-        }
+      await HandleExceptionAsync(httpContext, ex);
     }
+  }
+
+  private static async Task HandleExceptionAsync(HttpContext context, Exception exception) {
+    IActionResult errorResult = ExceptionService.GetErrorResult(exception);
+
+    context.Response.ContentType = "application/json";
+
+    switch (errorResult) {
+      case ObjectResult objectResult:
+        context.Response.StatusCode = objectResult.StatusCode ?? (int)HttpStatusCode.InternalServerError;
+        if (objectResult.Value != null) {
+          await context.Response.WriteAsync(JsonSerializer.Serialize(objectResult.Value));
+        }
+        break;
+      case StatusCodeResult statusCodeResult:
+        context.Response.StatusCode = statusCodeResult.StatusCode;
+        break;
+      default:
+        // Fallback for unexpected IActionResult types
+        context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
+        await context.Response.WriteAsync(JsonSerializer.Serialize(new { error = "An unexpected error occurred." }));
+        break;
+    }
+  }
 }
 

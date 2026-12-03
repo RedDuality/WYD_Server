@@ -35,22 +35,19 @@ var AllowLocalhostOrigins = "AllowLocalhostOrigins";
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy(AllowSpecificOrigins, policy =>
-    {
-        policy.AllowAnyOrigin()
+builder.Services.AddCors(options => {
+  options.AddPolicy(AllowSpecificOrigins, policy => {
+    policy.AllowAnyOrigin()
         //.WithOrigins("https://wyd-63r.pages.dev")
-            .AllowAnyHeader()
-            .AllowAnyMethod();
-    });
+        .AllowAnyHeader()
+        .AllowAnyMethod();
+  });
 
-    options.AddPolicy(AllowLocalhostOrigins, policy =>
-    {
-        policy.AllowAnyOrigin()
-            .AllowAnyHeader()
-            .AllowAnyMethod();
-    });
+  options.AddPolicy(AllowLocalhostOrigins, policy => {
+    policy.AllowAnyOrigin()
+        .AllowAnyHeader()
+        .AllowAnyMethod();
+  });
 });
 
 
@@ -60,38 +57,32 @@ builder.Services.AddEndpointsApiExplorer();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.IncludeErrorDetails = true;
-        options.Authority = builder.Configuration["AUTHENTICATION_ISSUER_URL"];
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
+    .AddJwtBearer(options => {
+      options.IncludeErrorDetails = true;
+      options.Authority = builder.Configuration["AUTHENTICATION_ISSUER_URL"];
+      options.TokenValidationParameters = new TokenValidationParameters {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
 
-            ValidAudience = builder.Configuration["AUTHENTICATION_AUDIENCE"],
-        };
+        ValidAudience = builder.Configuration["AUTHENTICATION_AUDIENCE"],
+      };
 
-        options.Events = new JwtBearerEvents
-        {
-            OnAuthenticationFailed = context =>
-            {
-                Console.WriteLine(context.Exception.ToString());
-                return Task.CompletedTask;
-            }
-        };
+      options.Events = new JwtBearerEvents {
+        OnAuthenticationFailed = context => {
+          Console.WriteLine(context.Exception.ToString());
+          return Task.CompletedTask;
+        }
+      };
     });
 
-builder.Services.AddAuthorization(options =>
-{
-    foreach (UserClaimType claimType in Enum.GetValues<UserClaimType>())
-    {
-        string policyName = claimType.ToString();
-        options.AddPolicy(policyName, policy =>
-            policy.Requirements.Add(new UserClaimRequirement(claimType)));
-    }
+builder.Services.AddAuthorization(options => {
+  foreach (UserClaimType claimType in Enum.GetValues<UserClaimType>()) {
+    string policyName = claimType.ToString();
+    options.AddPolicy(policyName, policy =>
+        policy.Requirements.Add(new UserClaimRequirement(claimType)));
+  }
 });
 
 // for ContextManager
@@ -163,24 +154,21 @@ builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<BroadcastService>();
 builder.Services.AddScoped<ProfileIdResolverFactory>();
 
-builder.Services.AddSwaggerGen(options =>
-{
-    options.SwaggerDoc("v1", new OpenApiInfo { Title = "Wyd API", Version = "v1" });
+builder.Services.AddSwaggerGen(options => {
+  options.SwaggerDoc("v1", new OpenApiInfo { Title = "Wyd API", Version = "v1" });
 
-    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-    {
-        Description = "JWT Authorization header using the Bearer scheme. Example: \"Bearer {token}\"",
-        Name = "Authorization",
-        In = ParameterLocation.Header,
-        Type = SecuritySchemeType.Http,
-        Scheme = "Bearer",
-        BearerFormat = "JWT"
-    });
+  options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme {
+    Description = "JWT Authorization header using the Bearer scheme. Example: \"Bearer {token}\"",
+    Name = "Authorization",
+    In = ParameterLocation.Header,
+    Type = SecuritySchemeType.Http,
+    Scheme = "Bearer",
+    BearerFormat = "JWT"
+  });
 
-    options.AddSecurityRequirement((document) => new OpenApiSecurityRequirement()
-    {
-        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
-    });
+  options.AddSecurityRequirement((document) => new OpenApiSecurityRequirement() {
+    [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+  });
 
 });
 
@@ -188,27 +176,24 @@ var app = builder.Build();
 
 app.UseRouting();
 
-using (var scope = app.Services.CreateScope())
-{
-    var dbContext = scope.ServiceProvider.GetRequiredService<MongoDbContext>();
-    var minioClient = scope.ServiceProvider.GetRequiredService<MinioClient>();
-    await dbContext.Init();
-    await minioClient.TestConnection();
+using (var scope = app.Services.CreateScope()) {
+  var dbContext = scope.ServiceProvider.GetRequiredService<MongoDbContext>();
+  var minioClient = scope.ServiceProvider.GetRequiredService<MinioClient>();
+  await dbContext.Init();
+  await minioClient.TestConnection();
 }
 
-if (app.Environment.IsEnvironment("Local"))
-{
-    var mvcOptions = app.Services.GetRequiredService<IOptions<MvcOptions>>().Value;
-    mvcOptions.Conventions.Add(new RoutePrefixConvention("wyd/api"));
+if (app.Environment.IsEnvironment("Local")) {
+  var mvcOptions = app.Services.GetRequiredService<IOptions<MvcOptions>>().Value;
+  mvcOptions.Conventions.Add(new RoutePrefixConvention("wyd/api"));
 
-    app.UseSwagger();
-    app.UseSwaggerUI();
+  app.UseSwagger();
+  app.UseSwaggerUI();
 
-    app.UseCors(AllowLocalhostOrigins);
+  app.UseCors(AllowLocalhostOrigins);
 }
-else
-{
-    app.UseCors(AllowSpecificOrigins);
+else {
+  app.UseCors(AllowSpecificOrigins);
 }
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
