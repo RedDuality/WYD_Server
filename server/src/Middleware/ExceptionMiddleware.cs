@@ -38,9 +38,9 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Exception
     switch (errorResult) {
       case ObjectResult objectResult:
         context.Response.StatusCode = objectResult.StatusCode ?? (int)HttpStatusCode.InternalServerError;
-        if (objectResult.Value != null) {
+        if (objectResult.Value != null)
           await context.Response.WriteAsync(JsonSerializer.Serialize(objectResult.Value));
-        }
+
         break;
       case StatusCodeResult statusCodeResult:
         context.Response.StatusCode = statusCodeResult.StatusCode;
